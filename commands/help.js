@@ -235,32 +235,18 @@ async function helpCommand(sock, chatId, message) {
         if (fs.existsSync(imagePath)) {
             const imageBuffer = fs.readFileSync(imagePath);
             
+            const { getChannelInfo } = require('../lib/messageConfig');
             await sock.sendMessage(chatId, {
                 image: imageBuffer,
                 caption: helpMessage,
-                contextInfo: {
-                    forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363161513685998@newsletter',
-                        newsletterName: 'JeffKentti-MD',
-                        serverMessageId: -1
-                    }
-                }
+                ...getChannelInfo()
             },{ quoted: message });
         } else {
             console.error('Bot image not found at:', imagePath);
+            const { getChannelInfo } = require('../lib/messageConfig');
             await sock.sendMessage(chatId, { 
                 text: helpMessage,
-                contextInfo: {
-                    forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363161513685998@newsletter',
-                        newsletterName: 'JeffKentti-MD',
-                        serverMessageId: -1
-                    } 
-                }
+                ...getChannelInfo()
             });
         }
     } catch (error) {

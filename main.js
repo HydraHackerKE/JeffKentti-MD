@@ -153,21 +153,12 @@ const soraCommand = require('./commands/sora');
 // Global settings
 global.packname = settings.packname;
 global.author = settings.author;
-global.channelLink = "https://whatsapp.com/channel/0029Va90zAnIHphOuO8Msp3A";
+global.channelLink = settings.channelLink || "https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40";
+global.channelJid = settings.channelJid || "";
 global.ytch = "JeffKentti";
 
-// Add this near the top of main.js with other global configurations
-const channelInfo = {
-    contextInfo: {
-        forwardingScore: 1,
-        isForwarded: true,
-        forwardedNewsletterMessageInfo: {
-            newsletterJid: '120363161513685998@newsletter',
-            newsletterName: 'JeffKentti-MD',
-            serverMessageId: -1
-        }
-    }
-};
+// Dynamically points to JeffKentti-MD's own channel (resolved on connect in index.js)
+const { channelInfo } = require('./lib/messageConfig');
 
 async function handleMessages(sock, messageUpdate, printLog) {
     try {
@@ -203,7 +194,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
 
             if (buttonId === 'channel') {
                 await sock.sendMessage(chatId, {
-                    text: '📢 *Join our Channel:*\nhttps://whatsapp.com/channel/0029Va90zAnIHphOuO8Msp3A'
+                    text: `📢 *Join our Channel:*\n${global.channelLink || 'https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40'}`
                 }, { quoted: message });
                 return;
             } else if (buttonId === 'owner') {
@@ -212,7 +203,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
                 return;
             } else if (buttonId === 'support') {
                 await sock.sendMessage(chatId, {
-                    text: `🔗 *Support*\n\nhttps://chat.whatsapp.com/GA4WrOFythU6g3BFVubYM7?mode=wwt`
+                    text: `🔗 *Support*\n\nhttps://github.com/geoffryndiritu99-blip/JeffKentti-MD/issues`
                 }, { quoted: message });
                 return;
             }

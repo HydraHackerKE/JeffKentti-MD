@@ -61,15 +61,7 @@ async function blurCommand(sock, chatId, message, quotedMessage) {
         await sock.sendMessage(chatId, {
             image: blurredImage,
             caption: '*[ ✔ ] Image Blurred Successfully*',
-            contextInfo: {
-                forwardingScore: 1,
-                isForwarded: true,
-                forwardedNewsletterMessageInfo: {
-                    newsletterJid: '120363161513685998@newsletter',
-                    newsletterName: 'JeffKentti-MD',
-                    serverMessageId: -1
-                }
-            }
+            ...require('../lib/messageConfig').getChannelInfo()
         }, { quoted: message });
 
     } catch (error) {

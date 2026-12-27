@@ -13,6 +13,9 @@ const settings = {
   storeWriteInterval: 10000,
   description: "JeffKentti-MD - anti-delete, auto status view & like, group management, and automation.",
   version: "3.0.8",
+  // Official JeffKentti-MD WhatsApp Channel (invite URL + optional numeric @newsletter JID)
+  channelLink: process.env.CHANNEL_LINK || "https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40",
+  channelJid: process.env.CHANNEL_JID || "",
   // Points to your own JeffKentti-MD repo (override via UPDATE_ZIP_URL if needed)
   updateZipUrl: process.env.UPDATE_ZIP_URL || "https://github.com/geoffryndiritu99-blip/JeffKentti-MD/archive/refs/heads/main.zip",
   // Media / Knight API (song, video, cards, etc.)

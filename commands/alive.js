@@ -14,17 +14,10 @@ async function aliveCommand(sock, chatId, message) {
                        `• Fun & Utility Commands\n\n` +
                        `Type *.menu* for full command list`;
 
+        const { getChannelInfo } = require('../lib/messageConfig');
         await sock.sendMessage(chatId, {
             text: message1,
-            contextInfo: {
-                forwardingScore: 999,
-                isForwarded: true,
-                forwardedNewsletterMessageInfo: {
-                    newsletterJid: '120363161513685998@newsletter',
-                    newsletterName: 'JeffKentti-MD',
-                    serverMessageId: -1
-                }
-            }
+            ...getChannelInfo()
         }, { quoted: message });
     } catch (error) {
         console.error('Error in alive command:', error);

@@ -11,6 +11,7 @@
  */
 require('./settings')
 const { Boom } = require('@hapi/boom')
+const { getChannelInfo } = require('./lib/messageConfig')
 const fs = require('fs')
 const chalk = require('chalk')
 const FileType = require('file-type')
@@ -198,15 +199,7 @@ async function startXeonBotInc() {
                 if (mek.key && mek.key.remoteJid) {
                     await XeonBotInc.sendMessage(mek.key.remoteJid, {
                         text: '❌ An error occurred while processing your message.',
-                        contextInfo: {
-                            forwardingScore: 1,
-                            isForwarded: true,
-                            forwardedNewsletterMessageInfo: {
-                                newsletterJid: '120363161513685998@newsletter',
-                                newsletterName: 'JeffKentti-MD',
-                                serverMessageId: -1
-                            }
-                        }
+                        ...getChannelInfo()
                     }).catch(console.error);
                 }
             }
@@ -293,19 +286,28 @@ async function startXeonBotInc() {
                 settings.ownerNumber = linkedNumber
             }
 
+            // Auto-resolve JeffKentti-MD's numeric @newsletter JID from the channel invite link
+            if (!global.channelJid && settings.channelLink) {
+                const match = String(settings.channelLink).match(/whatsapp\.com\/channel\/([A-Za-z0-9_-]+)/)
+                if (match && typeof XeonBotInc.newsletterMetadata === 'function') {
+                    try {
+                        const meta = await XeonBotInc.newsletterMetadata('invite', match[1])
+                        if (meta?.id) {
+                            global.channelJid = meta.id
+                            settings.channelJid = meta.id
+                            console.log(chalk.cyan(`📢 Channel resolved => ${meta.name || settings.botName} (${meta.id})`))
+                        }
+                    } catch (chErr) {
+                        console.log(chalk.yellow(`⚠️ Could not auto-resolve channel JID yet: ${chErr?.message || chErr}`))
+                    }
+                }
+            }
+
             try {
                 const botNumber = linkedNumber + '@s.whatsapp.net';
                 await XeonBotInc.sendMessage(botNumber, {
-                    text: `🤖 *${settings.botName || 'JeffKentti-MD'}* Connected Successfully!\n\n⏰ Time: ${new Date().toLocaleString()}\n✅ Status: Online and Ready!`,
-                    contextInfo: {
-                        forwardingScore: 1,
-                        isForwarded: true,
-                        forwardedNewsletterMessageInfo: {
-                            newsletterJid: '120363161513685998@newsletter',
-                            newsletterName: 'JeffKentti-MD',
-                            serverMessageId: -1
-                        }
-                    }
+                    text: `🤖 *${settings.botName || 'JeffKentti-MD'}* Connected Successfully!\n\n⏰ Time: ${new Date().toLocaleString()}\n✅ Status: Online and Ready!\n📢 Channel: ${settings.channelLink || ''}`.trim(),
+                    ...getChannelInfo()
                 });
             } catch (error) {
                 console.error('Error sending connection message:', error.message)

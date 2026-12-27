@@ -2,6 +2,8 @@
 
 Plug-and-play multi-device WhatsApp bot by **JeffKentti**, built on Node.js and `@whiskeysockets/baileys` (based on [Knightbot-MD](https://github.com/mruniquehacker/Knightbot-MD)).
 
+📢 **Official Channel:** https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40
+
 ## Pre-Enabled Out of the Box
 - **Anti-Delete** — `enabled` (`.antidelete on` / `.antidelete off`)
 - **Auto Status View** — `enabled` (`.autostatus on` / `.autostatus off`)
