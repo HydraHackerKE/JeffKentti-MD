@@ -125,9 +125,9 @@ async function startXeonBotInc() {
         const XeonBotInc = makeWASocket({
             version,
             logger: pino({ level: 'silent' }),
-            printQRInTerminal: !pairingCode,
+            printQRInTerminal: false,
             // WhatsApp only delivers view-once media to Android identities; pair as web, then switch
-            browser: state.creds.me ? Browsers.android('13') : ["Ubuntu", "Chrome", "20.0.04"],
+            browser: state.creds.registered ? Browsers.android('13') : ["Ubuntu", "Chrome", "20.0.04"],
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "fatal" }).child({ level: "fatal" })),
@@ -247,7 +247,8 @@ async function startXeonBotInc() {
 
     XeonBotInc.serializeM = (m) => smsg(XeonBotInc, m, store)
 
-    let pairingCodeRequested = false
+        console.log(chalk.cyan(`[JeffKentti-MD] pairing=${pairingCode} registered=${Boolean(state.creds.registered)} phone=${pairingPhoneNumber ? 'set (' + pairingPhoneNumber.slice(0, 5) + '***)' : 'missing'}`))
+        let pairingCodeRequested = false
 
     // Connection handling
     XeonBotInc.ev.on('connection.update', async (s) => {
@@ -256,18 +257,21 @@ async function startXeonBotInc() {
         if (qr && pairingCode && !XeonBotInc.authState.creds.registered && pairingPhoneNumber && !pairingCodeRequested) {
             pairingCodeRequested = true
             try {
+                console.log(chalk.yellow(`⏳ Requesting pairing code for ${pairingPhoneNumber.slice(0, 5)}***...`))
                 await delay(1500)
                 let code = await XeonBotInc.requestPairingCode(pairingPhoneNumber)
                 code = code?.match(/.{1,4}/g)?.join("-") || code
-                console.log(chalk.black(chalk.bgGreen(`\nYour Pairing Code : ${code}\n`)))
-                console.log(chalk.yellow(`Please enter this code in your WhatsApp app:\n1. Open WhatsApp on your phone\n2. Go to Settings > Linked Devices\n3. Tap "Link a Device" > "Link with phone number instead"\n4. Enter the code shown above\n`))
+                console.log(chalk.black(chalk.bgGreen(`\n================================`)))
+                console.log(chalk.black(chalk.bgGreen(`  YOUR PAIRING CODE: ${code}  `)))
+                console.log(chalk.black(chalk.bgGreen(`================================\n`)))
+                console.log(chalk.yellow(`1. Open WhatsApp on your phone\n2. Go to Settings > Linked Devices\n3. Tap "Link a Device" > "Link with phone number instead"\n4. Enter: ${code}\n`))
             } catch (error) {
                 pairingCodeRequested = false
                 console.error('Error requesting pairing code:', error?.message || error)
                 console.log(chalk.red('Failed to get pairing code. Will retry on next reconnect...'))
             }
-        } else if (qr) {
-            console.log(chalk.yellow('📱 QR Code generated. Please scan with WhatsApp.'))
+        } else if (qr && !pairingCodeRequested) {
+            console.log(chalk.yellow('📱 QR Code generated. (Set OWNER_NUMBER & PHONE_NUMBER env vars with PAIRING_CODE=true for a pairing code instead.)'))
         }
         
         if (connection === 'connecting') {
