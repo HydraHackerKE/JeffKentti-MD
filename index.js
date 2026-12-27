@@ -99,6 +99,29 @@ async function startXeonBotInc() {
         const { state, saveCreds } = await useMultiFileAuthState(`./session`)
         const msgRetryCounterCache = new NodeCache()
 
+        // Resolve pairing phone number BEFORE opening the socket so it never times out while waiting for input
+        let pairingPhoneNumber = ''
+        if (pairingCode && !state.creds.registered) {
+            if (useMobile) throw new Error('Cannot use pairing code with mobile api')
+            if (!!global.phoneNumber) {
+                pairingPhoneNumber = String(global.phoneNumber)
+            } else if (process.env.PHONE_NUMBER || process.env.OWNER_NUMBER) {
+                pairingPhoneNumber = String(process.env.PHONE_NUMBER || process.env.OWNER_NUMBER)
+            } else {
+                pairingPhoneNumber = await question(chalk.bgBlack(chalk.greenBright(`Please type your WhatsApp number 😍\nFormat: 254712345678 (without + or spaces) : `)))
+            }
+            pairingPhoneNumber = pairingPhoneNumber.replace(/[^0-9]/g, '')
+            if (!pairingPhoneNumber || pairingPhoneNumber === '919876543210') {
+                console.log(chalk.yellow('⚠️ Set PHONE_NUMBER or OWNER_NUMBER in .env / Botkeep Environment Variables (or settings.js) to your real WhatsApp number before pairing!'));
+            }
+            const pn = require('awesome-phonenumber');
+            if (!pn('+' + pairingPhoneNumber).isValid()) {
+                console.log(chalk.red('Invalid phone number. Please enter your full international number (e.g., 254712345678) without + or spaces.'));
+                process.exit(1);
+            }
+            global.phoneNumber = pairingPhoneNumber
+        }
+
         const XeonBotInc = makeWASocket({
             version,
             logger: pino({ level: 'silent' }),
@@ -224,50 +247,26 @@ async function startXeonBotInc() {
 
     XeonBotInc.serializeM = (m) => smsg(XeonBotInc, m, store)
 
-    // Handle pairing code
-    if (pairingCode && !XeonBotInc.authState.creds.registered) {
-        if (useMobile) throw new Error('Cannot use pairing code with mobile api')
-
-        let phoneNumber
-        if (!!global.phoneNumber) {
-            phoneNumber = global.phoneNumber
-        } else if (process.env.PHONE_NUMBER || process.env.OWNER_NUMBER) {
-            phoneNumber = (process.env.PHONE_NUMBER || process.env.OWNER_NUMBER).replace(/[^0-9]/g, '')
-        } else {
-            phoneNumber = await question(chalk.bgBlack(chalk.greenBright(`Please type your WhatsApp number 😍\nFormat: 254712345678 (without + or spaces) : `)))
-        }
-
-        // Clean the phone number - remove any non-digit characters
-        phoneNumber = phoneNumber.replace(/[^0-9]/g, '')
-        if (!phoneNumber || phoneNumber === '919876543210') {
-            console.log(chalk.yellow('⚠️ Set PHONE_NUMBER or OWNER_NUMBER in .env / Botkeep Environment Variables (or settings.js) to your real WhatsApp number before pairing!'));
-        }
-
-        // Validate the phone number using awesome-phonenumber
-        const pn = require('awesome-phonenumber');
-        if (!pn('+' + phoneNumber).isValid()) {
-            console.log(chalk.red('Invalid phone number. Please enter your full international number (e.g., 15551234567 for US, 447911123456 for UK, etc.) without + or spaces.'));
-            process.exit(1);
-        }
-
-        setTimeout(async () => {
-            try {
-                let code = await XeonBotInc.requestPairingCode(phoneNumber)
-                code = code?.match(/.{1,4}/g)?.join("-") || code
-                console.log(chalk.black(chalk.bgGreen(`Your Pairing Code : `)), chalk.black(chalk.white(code)))
-                console.log(chalk.yellow(`\nPlease enter this code in your WhatsApp app:\n1. Open WhatsApp\n2. Go to Settings > Linked Devices\n3. Tap "Link a Device"\n4. Enter the code shown above`))
-            } catch (error) {
-                console.error('Error requesting pairing code:', error)
-                console.log(chalk.red('Failed to get pairing code. Please check your phone number and try again.'))
-            }
-        }, 3000)
-    }
+    let pairingCodeRequested = false
 
     // Connection handling
     XeonBotInc.ev.on('connection.update', async (s) => {
         const { connection, lastDisconnect, qr } = s
-        
-        if (qr) {
+
+        if (qr && pairingCode && !XeonBotInc.authState.creds.registered && pairingPhoneNumber && !pairingCodeRequested) {
+            pairingCodeRequested = true
+            try {
+                await delay(1500)
+                let code = await XeonBotInc.requestPairingCode(pairingPhoneNumber)
+                code = code?.match(/.{1,4}/g)?.join("-") || code
+                console.log(chalk.black(chalk.bgGreen(`\nYour Pairing Code : ${code}\n`)))
+                console.log(chalk.yellow(`Please enter this code in your WhatsApp app:\n1. Open WhatsApp on your phone\n2. Go to Settings > Linked Devices\n3. Tap "Link a Device" > "Link with phone number instead"\n4. Enter the code shown above\n`))
+            } catch (error) {
+                pairingCodeRequested = false
+                console.error('Error requesting pairing code:', error?.message || error)
+                console.log(chalk.red('Failed to get pairing code. Will retry on next reconnect...'))
+            }
+        } else if (qr) {
             console.log(chalk.yellow('📱 QR Code generated. Please scan with WhatsApp.'))
         }
         
