@@ -5,7 +5,8 @@ const settings = {
   author: process.env.BOT_OWNER || 'JeffKentti',
   botName: process.env.BOT_NAME || 'JeffKentti-MD',
   botOwner: process.env.BOT_OWNER || 'JeffKentti', // Your name
-  ownerNumber: process.env.OWNER_NUMBER || '919876543210', // Set your number here without + symbol (country code + number, no spaces)
+  // Leave blank to auto-assign whoever links the device as owner, or set PHONE_NUMBER / OWNER_NUMBER
+  ownerNumber: (process.env.OWNER_NUMBER || process.env.PHONE_NUMBER || '').replace(/[^0-9]/g, ''),
   giphyApiKey: process.env.GIPHY_API_KEY || 'qnl7ssQChTdPjsKta2Ax2LMaGXz303tq',
   commandMode: process.env.COMMAND_MODE || "public",
   maxStoreMessages: 20, 

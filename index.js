@@ -78,19 +78,18 @@ let owner = JSON.parse(fs.readFileSync('./data/owner.json'))
 
 global.botname = (settings.botName || "JEFFKENTTI-MD").toUpperCase()
 global.themeemoji = "•"
-const pairingCode = process.env.PAIRING_CODE !== 'false' && (!!phoneNumber || process.argv.includes("--pairing-code"))
+// Pairing code is enabled by default so users only need to enter their number & link
+const pairingCode = process.env.PAIRING_CODE !== 'false'
 const useMobile = process.argv.includes("--mobile")
 
-// Only create readline interface if we're in an interactive environment
-const rl = process.stdin.isTTY ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null
-const question = (text) => {
-    if (rl) {
-        return new Promise((resolve) => rl.question(text, resolve))
-    } else {
-        // In non-interactive environment, use ownerNumber from settings
-        return Promise.resolve(settings.ownerNumber || phoneNumber)
-    }
-}
+// Works in both interactive terminals and piped cloud panel consoles (Botkeep, Pterodactyl, etc.)
+const askPhoneNumber = (text) => new Promise((resolve) => {
+    const promptRl = readline.createInterface({ input: process.stdin, output: process.stdout })
+    promptRl.question(text, (answer) => {
+        promptRl.close()
+        resolve(answer)
+    })
+})
 
 
 async function startXeonBotInc() {
@@ -105,21 +104,28 @@ async function startXeonBotInc() {
             if (useMobile) throw new Error('Cannot use pairing code with mobile api')
             if (!!global.phoneNumber) {
                 pairingPhoneNumber = String(global.phoneNumber)
-            } else if (process.env.PHONE_NUMBER || process.env.OWNER_NUMBER) {
-                pairingPhoneNumber = String(process.env.PHONE_NUMBER || process.env.OWNER_NUMBER)
+            } else if (process.env.PHONE_NUMBER || process.env.OWNER_NUMBER || settings.ownerNumber) {
+                pairingPhoneNumber = String(process.env.PHONE_NUMBER || process.env.OWNER_NUMBER || settings.ownerNumber)
             } else {
-                pairingPhoneNumber = await question(chalk.bgBlack(chalk.greenBright(`Please type your WhatsApp number 😍\nFormat: 254712345678 (without + or spaces) : `)))
+                const pnCheck = require('awesome-phonenumber')
+                while (!pairingPhoneNumber) {
+                    const input = await askPhoneNumber(chalk.bgBlack(chalk.greenBright(`\nEnter your WhatsApp number to link (country code + number, no + or spaces)\nExample: 254712345678 : `)))
+                    const cleaned = String(input || '').replace(/[^0-9]/g, '')
+                    if (cleaned && pnCheck('+' + cleaned).isValid()) {
+                        pairingPhoneNumber = cleaned
+                    } else {
+                        console.log(chalk.red('❌ Invalid phone number. Try again without + or spaces (e.g., 254712345678).'))
+                    }
+                }
             }
             pairingPhoneNumber = pairingPhoneNumber.replace(/[^0-9]/g, '')
-            if (!pairingPhoneNumber || pairingPhoneNumber === '919876543210') {
-                console.log(chalk.yellow('⚠️ Set PHONE_NUMBER or OWNER_NUMBER in .env / Botkeep Environment Variables (or settings.js) to your real WhatsApp number before pairing!'));
-            }
             const pn = require('awesome-phonenumber');
             if (!pn('+' + pairingPhoneNumber).isValid()) {
-                console.log(chalk.red('Invalid phone number. Please enter your full international number (e.g., 254712345678) without + or spaces.'));
+                console.log(chalk.red('Invalid phone number in PHONE_NUMBER/OWNER_NUMBER. Use full international format without + or spaces (e.g., 254712345678).'));
                 process.exit(1);
             }
             global.phoneNumber = pairingPhoneNumber
+            if (!settings.ownerNumber) settings.ownerNumber = pairingPhoneNumber
         }
 
         const XeonBotInc = makeWASocket({
@@ -282,8 +288,13 @@ async function startXeonBotInc() {
             console.log(chalk.magenta(` `))
             console.log(chalk.yellow(`🌿Connected to => ` + JSON.stringify(XeonBotInc.user, null, 2)))
 
+            const linkedNumber = XeonBotInc.user?.id ? XeonBotInc.user.id.split(':')[0] : ''
+            if (!settings.ownerNumber && linkedNumber) {
+                settings.ownerNumber = linkedNumber
+            }
+
             try {
-                const botNumber = XeonBotInc.user.id.split(':')[0] + '@s.whatsapp.net';
+                const botNumber = linkedNumber + '@s.whatsapp.net';
                 await XeonBotInc.sendMessage(botNumber, {
                     text: `🤖 *${settings.botName || 'JeffKentti-MD'}* Connected Successfully!\n\n⏰ Time: ${new Date().toLocaleString()}\n✅ Status: Online and Ready!`,
                     contextInfo: {
@@ -341,6 +352,15 @@ async function startXeonBotInc() {
             }
 
             if (shouldReconnect) {
+                // If an unregistered session gets stuck/rejected, clear stale creds automatically so pairing works cleanly
+                if (!state.creds.registered && (statusCode === 408 || statusCode === 428 || statusCode === 405)) {
+                    for (const f of ['creds.json', 'creds.json.bak']) {
+                        const fp = path.join('./session', f)
+                        if (existsSync(fp)) {
+                            try { rmSync(fp, { force: true }) } catch {}
+                        }
+                    }
+                }
                 console.log(chalk.yellow('Reconnecting...'))
                 await delay(5000)
                 startXeonBotInc()
