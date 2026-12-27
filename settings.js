@@ -1,0 +1,26 @@
+require('dotenv').config();
+
+const settings = {
+  packname: process.env.BOT_NAME || 'JeffKentti-MD',
+  author: process.env.BOT_OWNER || 'JeffKentti',
+  botName: process.env.BOT_NAME || 'JeffKentti-MD',
+  botOwner: process.env.BOT_OWNER || 'JeffKentti', // Your name
+  ownerNumber: process.env.OWNER_NUMBER || '919876543210', // Set your number here without + symbol (country code + number, no spaces)
+  giphyApiKey: process.env.GIPHY_API_KEY || 'qnl7ssQChTdPjsKta2Ax2LMaGXz303tq',
+  commandMode: process.env.COMMAND_MODE || "public",
+  maxStoreMessages: 20, 
+  storeWriteInterval: 10000,
+  description: "JeffKentti-MD - anti-delete, auto status view & like, group management, and automation.",
+  version: "3.0.8",
+  // Points to your own JeffKentti-MD repo (override via UPDATE_ZIP_URL if needed)
+  updateZipUrl: process.env.UPDATE_ZIP_URL || "https://github.com/geoffryndiritu99-blip/JeffKentti-MD/archive/refs/heads/main.zip",
+  // Media / Knight API (song, video, cards, etc.)
+  knightApiUrl: process.env.KNIGHT_API_URL || 'https://knightbotapi.stream',
+  knightApiKey: process.env.KNIGHT_API_KEY || 'knight',
+  mediaApiUrl: process.env.MEDIA_API_URL || 'https://knightbotapi.stream',
+  mediaApiKey: process.env.MEDIA_API_KEY || 'knight',
+  princeApiUrl: process.env.PRINCE_API_URL || 'https://api.princetechn.com',
+  princeApiKey: process.env.PRINCE_API_KEY || 'prince',
+};
+
+module.exports = settings;
