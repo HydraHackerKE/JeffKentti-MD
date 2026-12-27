@@ -3,9 +3,7 @@ const path = require('path');
 const os = require('os');
 const isOwnerOrSudo = require('../lib/isOwner');
 
-const channelInfo = {
-    ...require('../lib/messageConfig').getChannelInfo()
-};
+const { channelInfo } = require('../lib/messageConfig');
 
 async function clearSessionCommand(sock, chatId, msg) {
     try {
