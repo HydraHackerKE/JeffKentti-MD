@@ -17,7 +17,7 @@ const settings = {
   channelLink: process.env.CHANNEL_LINK || "https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40",
   channelJid: process.env.CHANNEL_JID || "",
   // Points to your own JeffKentti-MD repo (override via UPDATE_ZIP_URL if needed)
-  updateZipUrl: process.env.UPDATE_ZIP_URL || "https://github.com/geoffryndiritu99-blip/JeffKentti-MD/archive/refs/heads/main.zip",
+  updateZipUrl: process.env.UPDATE_ZIP_URL || "https://github.com/HydraHackerKE/JeffKentti-MD/archive/refs/heads/main.zip",
   // Media / Knight API (song, video, cards, etc.)
   knightApiUrl: process.env.KNIGHT_API_URL || 'https://knightbotapi.stream',
   knightApiKey: process.env.KNIGHT_API_KEY || 'knight',

@@ -19,7 +19,7 @@ Plug-and-play multi-device WhatsApp bot by **JeffKentti**, built on Node.js and 
    - **Type:** `Application` → **Node.js**
    - **Runtime profile:** `22`
    - **Start command:** `npm start`
-3. **Source:** Select **GitHub** → **`geoffryndiritu99-blip/JeffKentti-MD`**, branch **`main`**.
+3. **Source:** Select **GitHub** → **`HydraHackerKE/JeffKentti-MD`**, branch **`main`**.
 4. **Resources:** *(recommended so `npm install` never runs out of memory/disk)*
    - **RAM:** `1024 MB` – `1536 MB`
    - **CPU:** `100%` (`1 vCore`)
@@ -53,7 +53,7 @@ None of these are required — set them only to override defaults:
 | `CHANNEL_LINK` | `https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40` | Official channel URL auto-resolved for **View channel** buttons |
 | `CHANNEL_JID` | *(auto-resolved)* | Optional manual numeric `@newsletter` JID override |
 | `COMMAND_MODE` | `public` | `public` or `private` |
-| `UPDATE_ZIP_URL` | `https://github.com/geoffryndiritu99-blip/JeffKentti-MD/archive/refs/heads/main.zip` | Source zip for `.update` |
+| `UPDATE_ZIP_URL` | `https://github.com/HydraHackerKE/JeffKentti-MD/archive/refs/heads/main.zip` | Source zip for `.update` |
 
 ## Botkeep Resource Optimizations
 - `npm start` runs with `--max-old-space-size=512 --optimize-for-size` and auto-restarts if RSS exceeds `400 MB`.

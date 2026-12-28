@@ -203,7 +203,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
                 return;
             } else if (buttonId === 'support') {
                 await sock.sendMessage(chatId, {
-                    text: `🔗 *Support*\n\nhttps://github.com/geoffryndiritu99-blip/JeffKentti-MD/issues`
+                    text: `🔗 *Support*\n\nhttps://github.com/HydraHackerKE/JeffKentti-MD/issues`
                 }, { quoted: message });
                 return;
             }

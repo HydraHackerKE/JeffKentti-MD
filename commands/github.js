@@ -6,7 +6,7 @@ const path = require('path');
 
 async function githubCommand(sock, chatId, message) {
   try {
-    const res = await fetch('https://api.github.com/repos/geoffryndiritu99-blip/JeffKentti-MD');
+    const res = await fetch('https://api.github.com/repos/HydraHackerKE/JeffKentti-MD');
     if (!res.ok) throw new Error('Error fetching repository data');
     const json = await res.json();
 
