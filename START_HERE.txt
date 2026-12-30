@@ -38,6 +38,9 @@ NOTES & TROUBLESHOOTING
 - Never upload session/creds.json or .env publicly.
 - If a host shows "QR Code" or fails to pair after an interrupted login,
   delete session/creds.json (and creds.json.bak if present) and restart.
+- On Wispbyte: switch Docker image to nodejs_22 BEFORE clicking Start.
+  (Optional speed-up after first boot: replace Startup command with
+  /usr/local/bin/node --max-old-space-size=384 /home/container/index.js)
 - On low-RAM hosts (256-384 MB), you can use: npm run start:lite
 - Unofficial Baileys bots can trigger WhatsApp account restrictions; test
   on a spare number if you want zero risk to your main account.
