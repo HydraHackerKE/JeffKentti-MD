@@ -20,9 +20,10 @@ function toPayload({ buffer, mtype, caption }) {
     return { audio: buffer, ptt: true, mimetype: 'audio/ogg; codecs=opus' };
 }
 
-/** Shared by .vv and .vv2: the quoted view-once's media, or sends the error and returns null */
-async function resolveViewOnce(sock, chatId, message, cmd) {
-    const fail = (text) => sock.sendMessage(chatId, { text }, { quoted: message }).then(() => null);
+/** Shared by .vv and .vv2: the quoted view-once's media, or sends the error to errorTarget and returns null */
+async function resolveViewOnce(sock, chatId, message, cmd, errorTarget = chatId) {
+    const quoteOpt = errorTarget === chatId ? { quoted: message } : undefined;
+    const fail = (text) => sock.sendMessage(errorTarget, { text }, quoteOpt).then(() => null);
     const ctx = getQuotedContext(message);
     if (!ctx?.quotedMessage || !ctx?.stanzaId) {
         return fail(cmd === 'vv2'

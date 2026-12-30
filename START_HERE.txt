@@ -23,6 +23,7 @@ WhatsApp Channel:  https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40
 ENABLED BY DEFAULT OUT OF THE BOX
 ---------------------------------------------------------
 - Anti-Delete       (.antidelete)
+- Auto View-Once    (.autovv)  -> silently saves to your own self-chat
 - Auto Status View  (.autostatus)
 - Auto Status Like  (.autostatus)
 - Pairing Code Login (auto-assigns your linked number as Owner)

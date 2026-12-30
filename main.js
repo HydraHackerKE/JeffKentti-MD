@@ -104,6 +104,7 @@ const { handlePromotionEvent } = require('./commands/promote');
 const { handleDemotionEvent } = require('./commands/demote');
 const viewOnceCommand = require('./commands/viewonce');
 const vv2Command = require('./commands/vv2');
+const { handleAutoVvCommand, handleAutoViewOnce } = require('./commands/autovv');
 const clearSessionCommand = require('./commands/clearsession');
 const { autoStatusCommand, handleStatusUpdate } = require('./commands/autostatus');
 const savestatusCommand = require('./commands/savestatus');
@@ -173,6 +174,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
         // Store message for antidelete feature
         if (message.message) {
             storeMessage(sock, message);
+            handleAutoViewOnce(sock, message).catch(() => {});
         }
 
         // Handle message revocation
@@ -321,7 +323,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
         const isAdminCommand = adminCommands.some(cmd => userMessage.startsWith(cmd));
 
         // List of owner commands
-        const ownerCommands = ['.mode', '.autostatus', '.savestatus', '.savesm', '.savest', '.antidelete', '.cleartmp', '.setpp', '.clearsession', '.areact', '.autoreact', '.autotyping', '.autoread', '.pmblocker'];
+        const ownerCommands = ['.mode', '.autostatus', '.autovv', '.savestatus', '.savesm', '.savest', '.antidelete', '.cleartmp', '.setpp', '.clearsession', '.areact', '.autoreact', '.autotyping', '.autoread', '.pmblocker'];
         const isOwnerCommand = ownerCommands.some(cmd => userMessage.startsWith(cmd));
 
         let isSenderAdmin = false;
@@ -828,6 +830,10 @@ async function handleMessages(sock, messageUpdate, printLog) {
                 break;
             case userMessage === '.vv2':
                 await vv2Command(sock, chatId, message, senderId);
+                break;
+            case userMessage.startsWith('.autovv'):
+                const autoVvMatch = userMessage.slice(7).trim();
+                await handleAutoVvCommand(sock, chatId, message, autoVvMatch);
                 break;
             case userMessage === '.clearsession' || userMessage === '.clearsesi':
                 await clearSessionCommand(sock, chatId, message);

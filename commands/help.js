@@ -30,7 +30,7 @@ async function helpCommand(sock, chatId, message) {
 ║ ➤ .groupinfo
 ║ ➤ .staff or .admins 
 ║ ➤ .vv
-║ ➤ .vv2
+║ ➤ .vv2 (private to your DM)
 ║ ➤ .trt <text> <lang>
 ║ ➤ .ss <link>
 ║ ➤ .jid
@@ -72,6 +72,7 @@ async function helpCommand(sock, chatId, message) {
 ║ ➤ .mode <public/private>
 ║ ➤ .clearsession
 ║ ➤ .antidelete
+║ ➤ .autovv <on/off>
 ║ ➤ .cleartmp
 ║ ➤ .update
 ║ ➤ .settings
