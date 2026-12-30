@@ -1,0 +1,42 @@
+JeffKentti-MD — Quick Start Guide (Zero Coding Required)
+=========================================================
+
+Official Repo:     https://github.com/HydraHackerKE/JeffKentti-MD
+Latest ZIP:        https://github.com/HydraHackerKE/JeffKentti-MD/releases/latest/download/JeffKentti-MD_Client_Ready.zip
+WhatsApp Channel:  https://whatsapp.com/channel/0029Vb9kA8oBvvsm2FDNCB40
+
+---------------------------------------------------------
+2-MINUTE SETUP (Botkeep / Wispbyte / Any Node.js 20-22 Host)
+---------------------------------------------------------
+1. Create a Node.js 22 server (recommended: 512 MB+ RAM, 1 GB storage).
+2. Upload JeffKentti-MD_Client_Ready.zip to the root folder (/).
+3. Unarchive / Extract it directly into root (/).
+4. Delete the leftover .zip file (optional cleanup).
+5. Start the server (no .env editing required!).
+6. Watch the Console: when prompted, type your WhatsApp number with country
+   code, NO "+" and NO spaces (example: 254712345678), then press Enter.
+7. Tap the WhatsApp push notification on your phone (or go to WhatsApp ->
+   Linked devices -> Link a device -> Link with phone number instead) and
+   enter the 8-character pairing code shown in the Console.
+
+---------------------------------------------------------
+ENABLED BY DEFAULT OUT OF THE BOX
+---------------------------------------------------------
+- Anti-Delete       (.antidelete)
+- Auto Status View  (.autostatus)
+- Auto Status Like  (.autostatus)
+- Pairing Code Login (auto-assigns your linked number as Owner)
+
+Test commands after connecting:
+- .ping
+- .menu
+
+---------------------------------------------------------
+NOTES & TROUBLESHOOTING
+---------------------------------------------------------
+- Never upload session/creds.json or .env publicly.
+- If a host shows "QR Code" or fails to pair after an interrupted login,
+  delete session/creds.json (and creds.json.bak if present) and restart.
+- On low-RAM hosts (256-384 MB), you can use: npm run start:lite
+- Unofficial Baileys bots can trigger WhatsApp account restrictions; test
+  on a spare number if you want zero risk to your main account.

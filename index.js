@@ -298,7 +298,10 @@ async function startXeonBotInc() {
                             console.log(chalk.cyan(`📢 Channel resolved => ${meta.name || settings.botName} (${meta.id})`))
                         }
                     } catch (chErr) {
-                        console.log(chalk.yellow(`⚠️ Could not auto-resolve channel JID yet: ${chErr?.message || chErr}`))
+                        const errMsg = String(chErr?.message || chErr || '')
+                        if (!/not valid JSON/i.test(errMsg)) {
+                            console.log(chalk.yellow(`⚠️ Could not auto-resolve channel JID yet: ${errMsg}`))
+                        }
                     }
                 }
             }
