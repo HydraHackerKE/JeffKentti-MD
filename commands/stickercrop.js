@@ -4,7 +4,8 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const webp = require('node-webpmux');
-const sharp = require('sharp');
+let sharp = null;
+try { sharp = require('sharp'); } catch {}
 const settings = require('../settings');
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -84,6 +85,7 @@ async function contentBox(frameBuffer) {
 }
 
 async function coverStill(buffer, { trimPadding = false } = {}) {
+  if (!sharp) throw new Error('sharp is not available on this host');
   let pipeline = sharp(buffer, { animated: false, pages: 1 }).rotate();
   if (trimPadding) {
     const box = await contentBox(buffer);
@@ -93,6 +95,7 @@ async function coverStill(buffer, { trimPadding = false } = {}) {
 }
 
 async function animatedStickerToWebp(mediaBuffer, tempOutput, tempFiles, tmpDir, stamp) {
+  if (!sharp) throw new Error('sharp is not available on this host');
   const meta = await sharp(mediaBuffer, { animated: true }).metadata();
   const pages = Math.min(meta.pages || 1, 24);
   const framesDir = path.join(tmpDir, `cropframes_${stamp}`);

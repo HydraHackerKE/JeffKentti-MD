@@ -1,4 +1,5 @@
-const sharp = require('sharp');
+let sharp = null;
+try { sharp = require('sharp'); } catch {}
 const fs = require('fs');
 const fsPromises = require('fs/promises');
 const fse = require('fs-extra');
@@ -21,6 +22,10 @@ const scheduleFileDeletion = (filePath) => {
 
 const convertStickerToImage = async (sock, quotedMessage, chatId) => {
     try {
+        if (!sharp) {
+            await sock.sendMessage(chatId, { text: '❌ Image conversion (sharp) is not available on this host.' });
+            return;
+        }
         const stickerMessage = quotedMessage.stickerMessage;
         if (!stickerMessage) {
             await sock.sendMessage(chatId, { text: 'Reply to a sticker with .simage to convert it.' });

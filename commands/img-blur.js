@@ -1,9 +1,14 @@
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const axios = require('axios');
-const sharp = require('sharp');
+let sharp = null;
+try { sharp = require('sharp'); } catch {}
 
 async function blurCommand(sock, chatId, message, quotedMessage) {
     try {
+        if (!sharp) {
+            await sock.sendMessage(chatId, { text: '❌ Image blur (sharp) is not available on this host.' }, { quoted: message });
+            return;
+        }
         // Get the image to blur
         let imageBuffer;
         
