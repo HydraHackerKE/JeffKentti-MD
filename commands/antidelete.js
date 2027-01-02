@@ -2,11 +2,76 @@ const fs = require('fs');
 const path = require('path');
 const { tmpdir } = require('os');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
-const { writeFile } = require('fs/promises');
 
 const messageStore = new Map();
 const CONFIG_PATH = path.join(__dirname, '../data/antidelete.json');
 const TEMP_MEDIA_DIR = path.join(__dirname, '../tmp');
+const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB cap to keep 512 MB hosts stable
+const MAX_STORE_ENTRIES = 150; // Prevent unbounded RAM growth
+
+function hasValidMediaKey(mediaMsg) {
+    const mk = mediaMsg?.mediaKey;
+    if (!mk) return false;
+    if (typeof mk === 'string') return mk.length > 0;
+    if (typeof mk.length === 'number') return mk.length > 0;
+    if (typeof mk.byteLength === 'number') return mk.byteLength > 0;
+    return false;
+}
+
+function getMediaSize(mediaMsg) {
+    const fl = mediaMsg?.fileLength;
+    if (fl == null) return 0;
+    if (typeof fl === 'number') return fl;
+    if (typeof fl === 'string') return Number(fl) || 0;
+    if (typeof fl.toNumber === 'function') return fl.toNumber();
+    if (typeof fl.low === 'number') return fl.low >>> 0;
+    return 0;
+}
+
+async function safeDownloadToFile(mediaMsg, type, outPath) {
+    if (!hasValidMediaKey(mediaMsg)) return false;
+    if (getMediaSize(mediaMsg) > MAX_MEDIA_BYTES) return false;
+    let stream;
+    try {
+        stream = await downloadContentFromMessage(mediaMsg, type);
+        let written = 0;
+        const ws = fs.createWriteStream(outPath);
+        await new Promise((resolve, reject) => {
+            stream.on('data', (chunk) => {
+                written += chunk.length;
+                if (written > MAX_MEDIA_BYTES) {
+                    stream.destroy(new Error('media_too_large'));
+                    ws.destroy();
+                    return;
+                }
+                if (!ws.write(chunk)) {
+                    stream.pause();
+                    ws.once('drain', () => stream.resume());
+                }
+            });
+            stream.on('end', () => ws.end());
+            stream.on('error', (err) => { ws.destroy(); reject(err); });
+            ws.on('finish', resolve);
+            ws.on('error', reject);
+        });
+        return true;
+    } catch {
+        try { if (fs.existsSync(outPath)) fs.unlinkSync(outPath); } catch {}
+        return false;
+    }
+}
+
+function evictOldestIfNeeded() {
+    while (messageStore.size >= MAX_STORE_ENTRIES) {
+        const oldestKey = messageStore.keys().next().value;
+        if (!oldestKey) break;
+        const entry = messageStore.get(oldestKey);
+        if (entry?.mediaPath) {
+            try { if (fs.existsSync(entry.mediaPath)) fs.unlinkSync(entry.mediaPath); } catch {}
+        }
+        messageStore.delete(oldestKey);
+    }
+}
 
 // Ensure tmp dir exists
 if (!fs.existsSync(TEMP_MEDIA_DIR)) {
@@ -33,12 +98,12 @@ const getFolderSizeInMB = (folderPath) => {
     }
 };
 
-// Function to clean temp folder if size exceeds 40MB (tuned for 1GB cloud storage)
+// Function to clean temp folder if size exceeds 25MB (tuned for 512MB-1GB cloud containers)
 const cleanTempFolderIfLarge = () => {
     try {
         const sizeMB = getFolderSizeInMB(TEMP_MEDIA_DIR);
         
-        if (sizeMB > 40) {
+        if (sizeMB > 25) {
             const files = fs.readdirSync(TEMP_MEDIA_DIR);
             for (const file of files) {
                 const filePath = path.join(TEMP_MEDIA_DIR, file);
@@ -110,6 +175,8 @@ async function storeMessage(sock, message) {
         if (!config.enabled) return; // Don't store if antidelete is disabled
 
         if (!message.key?.id) return;
+        const remoteJid = message.key.remoteJid || '';
+        if (remoteJid === 'status@broadcast' || remoteJid.endsWith('@newsletter')) return;
 
         const messageId = message.key.id;
         let content = '';
@@ -117,25 +184,27 @@ async function storeMessage(sock, message) {
         let mediaPath = '';
         let isViewOnce = false;
 
-        const sender = message.key.participant || message.key.remoteJid;
+        const sender = message.key.participant || remoteJid;
 
         // Detect content (including view-once wrappers)
         const viewOnceContainer = message.message?.viewOnceMessageV2?.message || message.message?.viewOnceMessage?.message;
         if (viewOnceContainer) {
             // unwrap view-once content
             if (viewOnceContainer.imageMessage) {
-                mediaType = 'image';
                 content = viewOnceContainer.imageMessage.caption || '';
-                const buffer = await downloadContentFromMessage(viewOnceContainer.imageMessage, 'image');
-                mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.jpg`);
-                await writeFile(mediaPath, buffer);
+                const candidate = path.join(TEMP_MEDIA_DIR, `${messageId}.jpg`);
+                if (await safeDownloadToFile(viewOnceContainer.imageMessage, 'image', candidate)) {
+                    mediaType = 'image';
+                    mediaPath = candidate;
+                }
                 isViewOnce = true;
             } else if (viewOnceContainer.videoMessage) {
-                mediaType = 'video';
                 content = viewOnceContainer.videoMessage.caption || '';
-                const buffer = await downloadContentFromMessage(viewOnceContainer.videoMessage, 'video');
-                mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.mp4`);
-                await writeFile(mediaPath, buffer);
+                const candidate = path.join(TEMP_MEDIA_DIR, `${messageId}.mp4`);
+                if (await safeDownloadToFile(viewOnceContainer.videoMessage, 'video', candidate)) {
+                    mediaType = 'video';
+                    mediaPath = candidate;
+                }
                 isViewOnce = true;
             }
         } else if (message.message?.conversation) {
@@ -143,37 +212,44 @@ async function storeMessage(sock, message) {
         } else if (message.message?.extendedTextMessage?.text) {
             content = message.message.extendedTextMessage.text;
         } else if (message.message?.imageMessage) {
-            mediaType = 'image';
             content = message.message.imageMessage.caption || '';
-            const buffer = await downloadContentFromMessage(message.message.imageMessage, 'image');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.jpg`);
-            await writeFile(mediaPath, buffer);
+            const candidate = path.join(TEMP_MEDIA_DIR, `${messageId}.jpg`);
+            if (await safeDownloadToFile(message.message.imageMessage, 'image', candidate)) {
+                mediaType = 'image';
+                mediaPath = candidate;
+            }
         } else if (message.message?.stickerMessage) {
-            mediaType = 'sticker';
-            const buffer = await downloadContentFromMessage(message.message.stickerMessage, 'sticker');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.webp`);
-            await writeFile(mediaPath, buffer);
+            const candidate = path.join(TEMP_MEDIA_DIR, `${messageId}.webp`);
+            if (await safeDownloadToFile(message.message.stickerMessage, 'sticker', candidate)) {
+                mediaType = 'sticker';
+                mediaPath = candidate;
+            }
         } else if (message.message?.videoMessage) {
-            mediaType = 'video';
             content = message.message.videoMessage.caption || '';
-            const buffer = await downloadContentFromMessage(message.message.videoMessage, 'video');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.mp4`);
-            await writeFile(mediaPath, buffer);
+            const candidate = path.join(TEMP_MEDIA_DIR, `${messageId}.mp4`);
+            if (await safeDownloadToFile(message.message.videoMessage, 'video', candidate)) {
+                mediaType = 'video';
+                mediaPath = candidate;
+            }
         } else if (message.message?.audioMessage) {
-            mediaType = 'audio';
             const mime = message.message.audioMessage.mimetype || '';
             const ext = mime.includes('mpeg') ? 'mp3' : (mime.includes('ogg') ? 'ogg' : 'mp3');
-            const buffer = await downloadContentFromMessage(message.message.audioMessage, 'audio');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.${ext}`);
-            await writeFile(mediaPath, buffer);
+            const candidate = path.join(TEMP_MEDIA_DIR, `${messageId}.${ext}`);
+            if (await safeDownloadToFile(message.message.audioMessage, 'audio', candidate)) {
+                mediaType = 'audio';
+                mediaPath = candidate;
+            }
         }
 
+        if (!content && !mediaPath) return;
+
+        evictOldestIfNeeded();
         messageStore.set(messageId, {
             content,
             mediaType,
             mediaPath,
             sender,
-            group: message.key.remoteJid.endsWith('@g.us') ? message.key.remoteJid : null,
+            group: remoteJid.endsWith('@g.us') ? remoteJid : null,
             timestamp: new Date().toISOString()
         });
 
